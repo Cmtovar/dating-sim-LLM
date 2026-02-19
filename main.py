@@ -1,6 +1,7 @@
 """
 Dating Simulator - Main Entry Point
 Two Claude LLMs have a conversation in a coffee shop.
+DateCharacter can publish HTML webpages; Player can screenshot and view them.
 """
 
 import os
@@ -9,6 +10,8 @@ from src.game_state import GameState
 from src.date_character import DateCharacter
 from src.player import Player
 from src.game_loop import GameLoop
+from src.web_server import WebServer
+from src.browser_tools import BrowserTools
 
 def main():
     # Load environment variables
@@ -24,20 +27,21 @@ def main():
         print("3. Get your API key from: https://console.anthropic.com/")
         return
 
-    # Initialize components
+    # Initialize components with visual web channel
     game_state = GameState()
-    date_character = DateCharacter(api_key)
-    player = Player(api_key)
-    game_loop = GameLoop(game_state, date_character, player, num_turns=5)
+    with WebServer() as web_server, BrowserTools() as browser_tools:
+        date_character = DateCharacter(api_key, web_server)
+        player = Player(api_key, web_server, browser_tools)
+        game_loop = GameLoop(game_state, date_character, player, num_turns=3)
 
-    # Run the simulation
-    try:
-        game_loop.run()
-    except KeyboardInterrupt:
-        print("\n\nConversation interrupted!")
-    except Exception as e:
-        print(f"\nError occurred: {e}")
-        print("\nMake sure your API key is valid and you have credits available.")
+        # Run the simulation
+        try:
+            game_loop.run()
+        except KeyboardInterrupt:
+            print("\n\nConversation interrupted!")
+        except Exception as e:
+            print(f"\nError occurred: {e}")
+            print("\nMake sure your API key is valid and you have credits available.")
 
 if __name__ == "__main__":
     main()
