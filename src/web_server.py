@@ -43,6 +43,31 @@ class WebServer:
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, directory=tmpdir, **kwargs)
 
+            def do_GET(self):
+                # Inject auto-refresh script into HTML responses
+                parsed_path = self.path.split("?")[0]
+                if parsed_path.endswith(".html") or parsed_path in ("/", ""):
+                    file_name = parsed_path.lstrip("/") or "index.html"
+                    file_path = os.path.join(tmpdir, file_name)
+                    try:
+                        with open(file_path, "r", encoding="utf-8") as f:
+                            html = f.read()
+                        script = "<script>setTimeout(()=>location.reload(),2000)</script>"
+                        if "</body>" in html:
+                            html = html.replace("</body>", script + "</body>")
+                        else:
+                            html += script
+                        encoded = html.encode("utf-8")
+                        self.send_response(200)
+                        self.send_header("Content-Type", "text/html; charset=utf-8")
+                        self.send_header("Content-Length", str(len(encoded)))
+                        self.end_headers()
+                        self.wfile.write(encoded)
+                        return
+                    except OSError:
+                        pass
+                super().do_GET()
+
         return Handler
 
     def start(self):

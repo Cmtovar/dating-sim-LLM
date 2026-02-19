@@ -5,6 +5,8 @@ DateCharacter can publish HTML webpages; Player can screenshot and view them.
 """
 
 import os
+import subprocess
+import time
 from dotenv import load_dotenv
 from src.game_state import GameState
 from src.date_character import DateCharacter
@@ -30,6 +32,10 @@ def main():
     # Initialize components with visual web channel
     game_state = GameState()
     with WebServer() as web_server, BrowserTools() as browser_tools:
+        # Open Safari to the live page automatically
+        time.sleep(0.2)
+        subprocess.Popen(["open", "-a", "Safari", web_server.get_url()])
+
         date_character = DateCharacter(api_key, web_server)
         player = Player(api_key, web_server, browser_tools)
         game_loop = GameLoop(game_state, date_character, player, num_turns=3)
